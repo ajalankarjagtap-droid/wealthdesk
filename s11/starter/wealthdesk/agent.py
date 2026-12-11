@@ -36,19 +36,10 @@ def build_graph(checkpointer=None):
         "decline":              "decline",
     })
 
-    # S10 wiring — specialists go directly to END.
-    # TODO 6: replace these two lines with compliance routing:
-    #
-    #   builder.add_node("call_compliance_agent", call_compliance_agent)
-    #   builder.add_edge("call_documents_agent",  "call_compliance_agent")
-    #   builder.add_edge("call_rates_agent",      "call_compliance_agent")
-    #   builder.add_edge("call_compliance_agent", END)
-    #
-    # WHY: Every specialist response must pass through compliance before the
-    # customer sees it. Escalate and decline use pre-written phrases — no LLM
-    # output, so compliance check is not needed there.
-    builder.add_edge("call_documents_agent", END)
-    builder.add_edge("call_rates_agent",     END)
+    builder.add_node("call_compliance_agent", call_compliance_agent)
+    builder.add_edge("call_documents_agent", "call_compliance_agent")
+    builder.add_edge("call_rates_agent", "call_compliance_agent")
+    builder.add_edge("call_compliance_agent", END)
 
     builder.add_edge("escalate", END)
     builder.add_edge("decline",  END)

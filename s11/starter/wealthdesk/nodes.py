@@ -148,7 +148,21 @@ def _extract_rates(text: str) -> list:
 def _check_compliance_logic(draft: str) -> tuple:
     """Return (True, 'PASS') or (False, reason) for a draft response."""
     # TODO 1: implement banned-phrase check + hallucinated-rate check
-    raise NotImplementedError("TODO 1: implement _check_compliance_logic()")
+    normalized_draft = draft.lower()
+
+    for phrase in SEBI_BANNED_PHRASES:
+        if phrase.lower() in normalized_draft:
+            return False, f"banned phrase: '{phrase}'"
+
+    mentioned_rates = _extract_rates(draft)
+    if mentioned_rates:
+        valid_rates = _load_valid_rates()
+        if valid_rates:
+            for rate in mentioned_rates:
+                if rate not in valid_rates:
+                    return False, f"hallucinated rate: {rate}% p.a. not in database"
+
+    return True, "PASS"
 
 
 # ---------------------------------------------------------------------------
@@ -242,8 +256,17 @@ def route_compliance(state: WealthDeskState) -> str:
 
 def create_compliance_agent():
     """Return a compiled Compliance Agent sub-graph (check_sebi → revise/END)."""
-    # TODO 4: build StateGraph, add nodes, add conditional edges, compile()
-    raise NotImplementedError("TODO 4: implement create_compliance_agent()")
+    builder = StateGraph(WealthDeskState)
+    builder.add_node("check_sebi", check_sebi)
+    builder.add_node("revise", revise_response)
+    builder.add_edge(START, "check_sebi")
+    builder.add_conditional_edges(
+        "check_sebi",
+        route_compliance,
+        {"revise": "revise", END: END},
+    )
+    builder.add_edge("revise", END)
+    return builder.compile()
 
 
 # Module-level instance — built once at import time.
@@ -513,8 +536,20 @@ def call_rates_agent(state: WealthDeskState) -> dict:
 
 def call_compliance_agent(state: WealthDeskState) -> dict:
     """Supervisor node: run the Compliance Agent sub-graph on the specialist's draft."""
-    # TODO 5: invoke _compliance_agent, return response + compliance_status
-    raise NotImplementedError("TODO 5: implement call_compliance_agent()")
+    print("[WealthDesk] Supervisor → Compliance Agent")
+    result = _compliance_agent.invoke({
+        "customer_message":  state["customer_message"],
+        "response":          state["response"],
+        "history":           state.get("history", []),
+        "query_type":        state.get("query_type", ""),
+        "retrieved_docs":    state.get("retrieved_docs", []),
+        "specialist":        state.get("specialist", ""),
+        "compliance_status": "",
+    })
+    return {
+        "response":          result["response"],
+        "compliance_status": result.get("compliance_status", "PASS"),
+    }
 
 
 def escalate(state: WealthDeskState) -> dict:
