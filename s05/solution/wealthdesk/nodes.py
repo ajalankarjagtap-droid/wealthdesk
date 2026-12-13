@@ -1,5 +1,5 @@
 from langchain_chroma import Chroma
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_huggingface import HuggingFaceEmbeddings
 
 from .config import (
@@ -51,7 +51,17 @@ def classify(state: WealthDeskState) -> dict:
     ]
     try:
         result     = classifier_llm.invoke(messages)
-        query_type = result.content.strip().upper()
+        content = result.content
+        if isinstance(content, str):
+            content_text = content
+        else:
+            content_text = "".join(
+                part if isinstance(part, str) else part.get("text", "")
+                for part in content
+                if isinstance(part, str)
+                or (isinstance(part, dict) and isinstance(part.get("text"), str))
+            )
+        query_type = content_text.strip().upper()
         if query_type not in {"SIMPLE", "COMPLEX", "OUT_OF_SCOPE"}:
             query_type = "SIMPLE"
     except Exception as e:
@@ -103,7 +113,7 @@ def respond(state: WealthDeskState) -> dict:
     else:
         system_content = SYSTEM_PROMPT
 
-    messages = [SystemMessage(content=system_content)]
+    messages: list[BaseMessage] = [SystemMessage(content=system_content)]
     for turn in history:
         if turn["role"] == "user":
             messages.append(HumanMessage(content=turn["content"]))

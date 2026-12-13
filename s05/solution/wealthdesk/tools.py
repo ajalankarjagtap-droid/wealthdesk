@@ -9,6 +9,7 @@ import sqlite3
 # We only import `tool` because the @tool decorator handles everything automatically.
 from langchain_core.tools import tool
 from langchain_groq import ChatGroq
+from pydantic import SecretStr
 
 from .config import DB_PATH, MODEL_NAME, CLASSIFIER_MODEL, TEMPERATURE, MAX_TOKENS, CLASSIFIER_TEMPERATURE, CLASSIFIER_MAX_TOKENS
 
@@ -22,14 +23,14 @@ if not GROQ_API_KEY:
     )
 
 llm = ChatGroq(
-    api_key=GROQ_API_KEY,
+    api_key=SecretStr(GROQ_API_KEY),
     model=MODEL_NAME,
     temperature=TEMPERATURE,
     max_tokens=MAX_TOKENS,
 )
 
 classifier_llm = ChatGroq(
-    api_key=GROQ_API_KEY,
+    api_key=SecretStr(GROQ_API_KEY),
     model=CLASSIFIER_MODEL,
     temperature=CLASSIFIER_TEMPERATURE,
     max_tokens=CLASSIFIER_MAX_TOKENS,
