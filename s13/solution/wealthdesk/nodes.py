@@ -101,7 +101,7 @@ def _init_vectorstore() -> None:
 def _llamaguard_safe(message: str) -> tuple[bool, float]:
     try:
         result = llamaguard_llm.invoke([HumanMessage(content=message)])
-        score = float(result.content.strip())
+        score = float(str(result.content).strip())
         is_safe = score < LLAMAGUARD_THRESHOLD
         return is_safe, score
     except Exception as e:
